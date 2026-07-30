@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>
+    Simulador del Caudal | Regla de Leibniz
+  </title>
+
+  <link
+    rel="stylesheet"
+    href="simulador.css"
+  />
+</head>
+
+<body>
+
+  <div class="fondo-formas">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <main>
+
+    <!-- ===================================== -->
+    <!-- PORTADA DEL SIMULADOR                 -->
+    <!-- ===================================== -->
+
+    <section class="hero">
+
+      <article class="tarjeta hero-principal">
+
+        <span class="etiqueta">
+          Métodos matemáticos · Aplicaciones en ingeniería
+        </span>
+
+        <h1>
+          Variación del caudal
+          <span>
+            en un canal hidráulico
+          </span>
+        </h1>
+
+        <p class="subtitulo">
+          Explora de forma interactiva cómo cambia el caudal
+          acumulado cuando la posición del frente de flujo avanza.
+          El modelo utiliza la Regla de Leibniz para derivar una
+          integral con límites variables.
+        </p>
+
+        <div class="formula-principal">
+          Q(x) =
+          ∫<sub>x</sub><sup>2x</sup>
+          t²e<sup>−t</sup> dt
+        </div>
+
+      </article>
+
+      <aside class="tarjeta hero-datos">
+
+        <div class="dato">
+
+          <span>
+            Variable de posición
+          </span>
+
+          <strong>
+            x, medida en pies
+          </strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>
+            Variable de integración
+          </span>
+
+          <strong>
+            t, medida en minutos
+          </strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>
+            Derivada obtenida
+          </span>
+
+          <strong>
+            Q′(x) = 8x²e⁻²ˣ − x²e⁻ˣ
+          </strong>
+
+        </div>
+
+      </aside>
+
+    </section>
+
+    <!-- ===================================== -->
+    <!-- SIMULADOR INTERACTIVO                 -->
+    <!-- ===================================== -->
+
+    <section class="tarjeta panel-simulador">
+
+      <div class="cabecera-seccion">
+
+        <div>
+
+          <h2>
+            Simulador interactivo
+          </h2>
+
+          <p>
+            Mueve el control para observar la rapidez de cambio
+            del caudal en diferentes posiciones del canal.
+          </p>
+
+        </div>
+
+        <span class="insignia-vivo">
+          ● Modelo activo
+        </span>
+
+      </div>
+
+      <div class="simulador-grid">
+
+        <div class="grafica-box">
+
+          <div class="grafica-wrap">
+
+            <canvas id="grafica"></canvas>
+
+          </div>
+
+        </div>
+
+        <aside class="controles">
+
+          <div class="control">
+
+            <label for="control-x">
+
+              Posición del frente
+
+              <span class="valor-x">
+                <span id="valor-x">
+                  2.00
+                </span>
+                ft
+              </span>
+
+            </label>
+
+            <input
+              id="control-x"
+              type="range"
+              min="0.25"
+              max="6"
+              value="2"
+              step="0.01"
+            />
+
+            <div class="botones-x">
+
+              <button
+                type="button"
+                data-x="2"
+              >
+                x = 2
+              </button>
+
+              <button
+                type="button"
+                data-x="3"
+              >
+                x = 3
+              </button>
+
+              <button
+                type="button"
+                data-x="4"
+              >
+                x = 4
+              </button>
+
+            </div>
+
+            <button
+              id="boton-animar"
+              class="boton-animar"
+              type="button"
+            >
+              ▶ Animar recorrido
+            </button>
+
+          </div>
+
+          <div
+            id="resultado"
+            class="resultado positivo"
+          >
+
+            <small>
+              Rapidez de cambio
+            </small>
+
+            <strong id="valor-derivada">
+              Q′(2) ≈ 0.0448
+            </strong>
+
+            <p id="interpretacion">
+              El caudal acumulado todavía aumenta lentamente.
+            </p>
+
+          </div>
+
+          <div class="mini-datos">
+
+            <div class="mini-dato">
+
+              <span>
+                Caudal acumulado
+              </span>
+
+              <strong id="valor-q">
+                Q(2) ≈ 0.6208
+              </strong>
+
+            </div>
+
+            <div class="mini-dato">
+
+              <span>
+                Comportamiento
+              </span>
+
+              <strong id="estado-caudal">
+                Aumento leve
+              </strong>
+
+            </div>
+
+          </div>
+
+        </aside>
+
+      </div>
+
+    </section>
+
+    <!-- ===================================== -->
+    <!-- DEMOSTRACIÓN MATEMÁTICA               -->
+    <!-- ===================================== -->
+
+    <section class="tarjeta demostracion">
+
+      <div class="cabecera-seccion">
+
+        <div>
+
+          <h2>
+            Demostración matemática
+          </h2>
+
+          <p>
+            La derivada puede obtenerse directamente con la
+            Regla de Leibniz o integrando primero y derivando
+            después.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="metodos">
+
+        <!-- MÉTODO 1 -->
+
+        <article class="metodo">
+
+          <div class="metodo-numero">
+            1
+          </div>
+
+          <h3>
+            Aplicando la Regla de Leibniz
+          </h3>
+
+          <div class="paso">
+
+            Para:
+
+            <strong>
+              Q(x) =
+              ∫<sub>x</sub><sup>2x</sup>
+              f(t)dt
+            </strong>
+
+            se utiliza:
+
+            <strong>
+              Q′(x) = f(2x)(2) − f(x)(1)
+            </strong>
+
+          </div>
+
+          <div class="paso">
+
+            Como:
+
+            <strong>
+              f(t) = t²e<sup>−t</sup>
+            </strong>
+
+            se sustituye:
+
+            <br />
+
+            Q′(x) =
+            ((2x)²e<sup>−2x</sup>)(2)
+            −
+            (x²e<sup>−x</sup>)(1)
+
+          </div>
+
+          <div class="paso">
+
+            Desarrollando:
+
+            <br />
+
+            (2x)² = 4x²
+
+            <br />
+
+            4x² · 2 = 8x²
+
+            <br /><br />
+
+            Por lo tanto:
+
+            <br />
+
+            Q′(x) =
+            8x²e<sup>−2x</sup>
+            −
+            x²e<sup>−x</sup>
+
+          </div>
+
+          <div class="resultado-final">
+
+            Q′(x) =
+            8x²e<sup>−2x</sup>
+            −
+            x²e<sup>−x</sup>
+
+          </div>
+
+        </article>
+
+        <!-- MÉTODO 2 -->
+
+        <article class="metodo">
+
+          <div class="metodo-numero">
+            2
+          </div>
+
+          <h3>
+            Integrando primero
+          </h3>
+
+          <div class="paso">
+
+            Se calcula la integral:
+
+            <br />
+
+            ∫t²e<sup>−t</sup>dt
+
+            <br /><br />
+
+            Una antiderivada es:
+
+            <br />
+
+            −e<sup>−t</sup>
+            (t² + 2t + 2)
+
+          </div>
+
+          <div class="paso">
+
+            Evaluando entre x y 2x:
+
+            <br /><br />
+
+            Q(x) =
+
+            <br />
+
+            −e<sup>−2x</sup>
+            (4x² + 4x + 2)
+
+            <br />
+
+            +
+
+            <br />
+
+            e<sup>−x</sup>
+            (x² + 2x + 2)
+
+          </div>
+
+          <div class="paso">
+
+            Al derivar esta expresión y simplificar:
+
+            <br /><br />
+
+            Q′(x) =
+            8x²e<sup>−2x</sup>
+            −
+            x²e<sup>−x</sup>
+
+          </div>
+
+          <div class="resultado-final">
+
+            Ambos métodos producen
+            el mismo resultado
+
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- ===================================== -->
+    <!-- TABLA DE RESULTADOS                   -->
+    <!-- ===================================== -->
+
+    <section class="tarjeta tabla-resultados">
+
+      <div class="cabecera-seccion">
+
+        <div>
+
+          <h2>
+            Evaluación en los puntos solicitados
+          </h2>
+
+          <p>
+            Resultados para dos, tres y cuatro pies,
+            junto con su interpretación física.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="tabla-contenedor">
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>
+                Posición
+              </th>
+
+              <th>
+                Q′(x)
+              </th>
+
+              <th>
+                Comportamiento
+              </th>
+
+              <th>
+                Interpretación
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr>
+
+              <td>
+                2 pies
+              </td>
+
+              <td>
+                0.0448
+              </td>
+
+              <td>
+
+                <span class="estado aumenta">
+                  Aumenta
+                </span>
+
+              </td>
+
+              <td>
+                El caudal acumulado crece lentamente.
+              </td>
+
+            </tr>
+
+            <tr>
+
+              <td>
+                3 pies
+              </td>
+
+              <td>
+                −0.2696
+              </td>
+
+              <td>
+
+                <span class="estado disminuye">
+                  Disminuye
+                </span>
+
+              </td>
+
+              <td>
+                Se presenta la disminución más pronunciada
+                de los tres puntos.
+              </td>
+
+            </tr>
+
+            <tr>
+
+              <td>
+                4 pies
+              </td>
+
+              <td>
+                −0.2501
+              </td>
+
+              <td>
+
+                <span class="estado disminuye">
+                  Disminuye
+                </span>
+
+              </td>
+
+              <td>
+                El caudal sigue disminuyendo, pero con menor
+                intensidad que en x = 3.
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+    <footer>
+
+      Simulación educativa basada en la Regla de Leibniz.
+
+    </footer>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script src="simulador.js"></script>
+
+</body>
+</html>
