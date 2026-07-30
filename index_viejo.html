@@ -1,0 +1,2223 @@
+<<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Simulador del Caudal | Regla de Leibniz</title>
+
+  <!-- Librería para la gráfica -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Librería para mostrar integrales y fórmulas matemáticas correctamente -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"]],
+        displayMath: [["\\[", "\\]"]]
+      },
+      svg: {
+        fontCache: "global"
+      }
+    };
+  </script>
+
+  <script
+    async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
+  ></script>
+
+  <style>
+    :root {
+      --morado: #6d28d9;
+      --morado-oscuro: #3b0764;
+      --lila: #ede9fe;
+      --verde: #16a34a;
+      --rojo: #dc2626;
+      --amarillo: #f59e0b;
+      --texto: #172033;
+      --gris: #64748b;
+      --blanco: #ffffff;
+      --borde: #ddd6fe;
+      --sombra: 0 20px 50px rgba(76, 29, 149, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+
+      font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+      color: var(--texto);
+
+      background:
+        radial-gradient(
+          circle at 10% 15%,
+          rgba(167, 139, 250, 0.28),
+          transparent 30%
+        ),
+        radial-gradient(
+          circle at 90% 10%,
+          rgba(96, 165, 250, 0.22),
+          transparent 28%
+        ),
+        linear-gradient(
+          135deg,
+          #faf7ff 0%,
+          #eef4ff 100%
+        );
+    }
+
+    .fondo-formas {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .fondo-formas span {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.25;
+      animation: flotar 8s ease-in-out infinite;
+    }
+
+    .fondo-formas span:nth-child(1) {
+      width: 180px;
+      height: 180px;
+      background: #8b5cf6;
+      top: 6%;
+      left: -50px;
+    }
+
+    .fondo-formas span:nth-child(2) {
+      width: 260px;
+      height: 260px;
+      background: #60a5fa;
+      right: -90px;
+      top: 28%;
+      animation-delay: 1.5s;
+    }
+
+    .fondo-formas span:nth-child(3) {
+      width: 140px;
+      height: 140px;
+      background: #c4b5fd;
+      left: 24%;
+      bottom: -50px;
+      animation-delay: 3s;
+    }
+
+    @keyframes flotar {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-20px);
+      }
+    }
+
+    main {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 60px;
+
+      position: relative;
+      z-index: 1;
+    }
+
+    .tarjeta {
+      background: rgba(255, 255, 255, 0.94);
+
+      border:
+        1px solid rgba(221, 214, 254, 0.9);
+
+      border-radius: 26px;
+
+      box-shadow: var(--sombra);
+
+      backdrop-filter: blur(14px);
+    }
+
+    /* PORTADA */
+
+    .hero {
+      display: grid;
+
+      grid-template-columns:
+        1.25fr 0.75fr;
+
+      gap: 24px;
+
+      margin-bottom: 24px;
+    }
+
+    .hero-principal {
+      padding: 34px;
+
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-principal::after {
+      content: "∫";
+
+      position: absolute;
+
+      right: 24px;
+      bottom: -45px;
+
+      font-size: 215px;
+      font-weight: 800;
+
+      color:
+        rgba(109, 40, 217, 0.07);
+    }
+
+    .etiqueta {
+      display: inline-flex;
+
+      padding: 8px 13px;
+
+      border-radius: 999px;
+
+      color: var(--morado);
+      background: var(--lila);
+
+      font-size: 0.86rem;
+      font-weight: 800;
+
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size:
+        clamp(2.1rem, 5vw, 4.3rem);
+
+      line-height: 0.98;
+
+      color: var(--morado-oscuro);
+
+      margin-bottom: 16px;
+    }
+
+    h1 span {
+      display: block;
+
+      color: var(--morado);
+    }
+
+    .subtitulo {
+      color: var(--gris);
+
+      line-height: 1.7;
+
+      font-size: 1.03rem;
+
+      max-width: 760px;
+    }
+
+    .formula-principal {
+      margin-top: 24px;
+
+      display: block;
+
+      width: fit-content;
+      max-width: 100%;
+
+      padding: 14px 22px;
+
+      border-radius: 18px;
+
+      background:
+        linear-gradient(
+          135deg,
+          var(--morado),
+          #8b5cf6
+        );
+
+      color: white;
+
+      font-size:
+        clamp(1.05rem, 2.5vw, 1.45rem);
+
+      font-weight: 800;
+
+      box-shadow:
+        0 14px 30px rgba(109, 40, 217, 0.25);
+
+      overflow-x: auto;
+    }
+
+    .hero-datos {
+      padding: 26px;
+
+      display: grid;
+      gap: 14px;
+
+      align-content: center;
+    }
+
+    .dato {
+      padding: 18px;
+
+      border-radius: 18px;
+
+      border:
+        1px solid var(--borde);
+
+      background:
+        linear-gradient(
+          135deg,
+          #ffffff,
+          #faf8ff
+        );
+    }
+
+    .dato span {
+      display: block;
+
+      color: var(--gris);
+
+      font-size: 0.83rem;
+
+      margin-bottom: 8px;
+    }
+
+    .dato strong {
+      font-size: 1rem;
+
+      color: var(--morado-oscuro);
+    }
+
+    /* SECCIONES */
+
+    .panel,
+    .demostracion,
+    .tabla-resultados {
+      padding: 28px;
+
+      margin-bottom: 24px;
+    }
+
+    .cabecera-seccion {
+      display: flex;
+
+      justify-content: space-between;
+      align-items: end;
+
+      gap: 20px;
+
+      margin-bottom: 22px;
+    }
+
+    .cabecera-seccion h2 {
+      font-size:
+        clamp(1.55rem, 3vw, 2.25rem);
+
+      color: var(--morado-oscuro);
+
+      margin-bottom: 7px;
+    }
+
+    .cabecera-seccion p {
+      color: var(--gris);
+
+      line-height: 1.6;
+    }
+
+    .insignia-vivo {
+      padding: 9px 13px;
+
+      border-radius: 999px;
+
+      background: #dcfce7;
+      color: #166534;
+
+      font-weight: 800;
+
+      white-space: nowrap;
+    }
+
+    /* RESOLUCIÓN */
+
+    .metodos {
+      display: grid;
+
+      grid-template-columns:
+        1fr 1fr;
+
+      gap: 18px;
+    }
+
+    .metodo {
+      padding: 24px;
+
+      border:
+        1px solid var(--borde);
+
+      border-radius: 22px;
+
+      background:
+        linear-gradient(
+          145deg,
+          #ffffff,
+          #faf8ff
+        );
+    }
+
+    .metodo-numero {
+      width: 40px;
+      height: 40px;
+
+      display: grid;
+
+      place-items: center;
+
+      border-radius: 50%;
+
+      background: var(--morado);
+
+      color: white;
+
+      font-weight: 900;
+
+      margin-bottom: 13px;
+    }
+
+    .metodo h3 {
+      color: var(--morado-oscuro);
+
+      margin-bottom: 14px;
+    }
+
+    .paso {
+      padding: 14px 16px;
+
+      border-left:
+        4px solid var(--morado);
+
+      background: #f7f3ff;
+
+      margin-bottom: 12px;
+
+      line-height: 1.75;
+
+      border-radius:
+        0 12px 12px 0;
+
+      overflow-x: auto;
+    }
+
+    .paso-titulo {
+      display: block;
+
+      color: var(--morado-oscuro);
+
+      font-weight: 900;
+
+      margin-bottom: 7px;
+    }
+
+    .resultado-final {
+      margin-top: 14px;
+
+      padding: 16px;
+
+      border-radius: 15px;
+
+      background: var(--morado-oscuro);
+
+      color: white;
+
+      font-weight: 900;
+
+      text-align: center;
+
+      font-size: 1.05rem;
+
+      overflow-x: auto;
+    }
+
+    .nota-importante {
+      margin-top: 15px;
+
+      padding: 14px 16px;
+
+      border:
+        1px solid #fcd34d;
+
+      border-radius: 14px;
+
+      color: #78350f;
+
+      background: #fffbeb;
+
+      line-height: 1.55;
+    }
+
+    /* SIMULADOR */
+
+    .simulador-grid {
+      display: grid;
+
+      grid-template-columns:
+        minmax(0, 1.55fr)
+        minmax(290px, 0.8fr);
+
+      gap: 22px;
+    }
+
+    .grafica-box {
+      border:
+        1px solid var(--borde);
+
+      border-radius: 22px;
+
+      padding: 18px;
+
+      background: #fff;
+
+      min-height: 440px;
+    }
+
+    .grafica-wrap {
+      position: relative;
+
+      height: 390px;
+    }
+
+    .controles {
+      display: grid;
+
+      gap: 14px;
+    }
+
+    .control {
+      padding: 20px;
+
+      border:
+        1px solid var(--borde);
+
+      border-radius: 20px;
+
+      background: #fff;
+    }
+
+    .control label {
+      display: flex;
+
+      justify-content: space-between;
+
+      gap: 12px;
+
+      font-weight: 800;
+
+      color: var(--morado-oscuro);
+
+      margin-bottom: 14px;
+    }
+
+    .valor-x {
+      color: var(--morado);
+
+      font-size: 1.1rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+
+      accent-color: var(--morado);
+    }
+
+    .botones-x {
+      display: grid;
+
+      grid-template-columns:
+        repeat(3, 1fr);
+
+      gap: 9px;
+
+      margin-top: 14px;
+    }
+
+    .botones-x button,
+    .boton-animar {
+      border: none;
+
+      cursor: pointer;
+
+      border-radius: 13px;
+
+      font-weight: 800;
+
+      transition: 0.2s ease;
+    }
+
+    .botones-x button {
+      padding: 10px;
+
+      color: var(--morado);
+
+      background: var(--lila);
+    }
+
+    .botones-x button:hover {
+      transform: translateY(-2px);
+
+      background: #ddd6fe;
+    }
+
+    .boton-animar {
+      width: 100%;
+
+      padding: 13px 16px;
+
+      color: white;
+
+      background:
+        linear-gradient(
+          135deg,
+          var(--morado),
+          #8b5cf6
+        );
+
+      margin-top: 14px;
+
+      box-shadow:
+        0 10px 22px rgba(109, 40, 217, 0.22);
+    }
+
+    .resultado {
+      padding: 22px;
+
+      border-radius: 20px;
+
+      color: white;
+
+      transition: 0.25s ease;
+    }
+
+    .resultado.positivo {
+      background:
+        linear-gradient(
+          135deg,
+          #16a34a,
+          #22c55e
+        );
+    }
+
+    .resultado.negativo {
+      background:
+        linear-gradient(
+          135deg,
+          #dc2626,
+          #f97316
+        );
+    }
+
+    .resultado.cero {
+      background:
+        linear-gradient(
+          135deg,
+          #f59e0b,
+          #facc15
+        );
+
+      color: #422006;
+    }
+
+    .resultado small {
+      display: block;
+
+      opacity: 0.88;
+
+      margin-bottom: 6px;
+    }
+
+    .resultado strong {
+      display: block;
+
+      font-size:
+        clamp(1.5rem, 4vw, 2.15rem);
+
+      margin-bottom: 10px;
+    }
+
+    .resultado p {
+      line-height: 1.55;
+    }
+
+    .mini-datos {
+      display: grid;
+
+      grid-template-columns:
+        1fr 1fr;
+
+      gap: 10px;
+    }
+
+    .mini-dato {
+      padding: 16px;
+
+      border-radius: 18px;
+
+      background: #fff;
+
+      border:
+        1px solid var(--borde);
+    }
+
+    .mini-dato span {
+      color: var(--gris);
+
+      font-size: 0.8rem;
+
+      display: block;
+
+      margin-bottom: 5px;
+    }
+
+    .mini-dato strong {
+      color: var(--morado-oscuro);
+
+      font-size: 1rem;
+    }
+
+    .explicacion-grafica {
+      margin-top: 16px;
+
+      padding: 15px 17px;
+
+      border-radius: 15px;
+
+      background: #f5f3ff;
+
+      border:
+        1px solid var(--borde);
+
+      line-height: 1.6;
+
+      color: #4c1d95;
+    }
+
+    /* TABLA */
+
+    .tabla-contenedor {
+      overflow-x: auto;
+
+      margin-top: 18px;
+
+      border:
+        1px solid var(--borde);
+
+      border-radius: 18px;
+    }
+
+    table {
+      width: 100%;
+
+      border-collapse: collapse;
+
+      min-width: 720px;
+
+      background: white;
+    }
+
+    th,
+    td {
+      padding: 16px;
+
+      text-align: left;
+
+      border-bottom:
+        1px solid #ede9fe;
+    }
+
+    th {
+      background: var(--morado-oscuro);
+
+      color: white;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .estado {
+      display: inline-flex;
+
+      padding: 7px 10px;
+
+      border-radius: 999px;
+
+      font-size: 0.83rem;
+
+      font-weight: 900;
+    }
+
+    .estado.aumenta {
+      color: #166534;
+
+      background: #dcfce7;
+    }
+
+    .estado.equilibrio {
+      color: #854d0e;
+
+      background: #fef3c7;
+    }
+
+    .estado.disminuye {
+      color: #991b1b;
+
+      background: #fee2e2;
+    }
+
+    footer {
+      text-align: center;
+
+      color: var(--gris);
+
+      padding: 24px 0 0;
+    }
+
+    mjx-container {
+      max-width: 100%;
+    }
+
+    @media (max-width: 900px) {
+      .hero,
+      .metodos,
+      .simulador-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-datos {
+        grid-template-columns:
+          repeat(3, 1fr);
+      }
+
+      .grafica-wrap {
+        height: 340px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      main {
+        width:
+          min(100% - 18px, 1180px);
+
+        padding-top: 18px;
+      }
+
+      .hero-principal,
+      .hero-datos,
+      .panel,
+      .demostracion,
+      .tabla-resultados {
+        padding: 20px;
+
+        border-radius: 20px;
+      }
+
+      .hero-datos,
+      .mini-datos {
+        grid-template-columns: 1fr;
+      }
+
+      .cabecera-seccion {
+        align-items: flex-start;
+
+        flex-direction: column;
+      }
+
+      .grafica-wrap {
+        height: 290px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="fondo-formas">
+
+    <span></span>
+    <span></span>
+    <span></span>
+
+  </div>
+
+  <main>
+
+    <!-- ==================================== -->
+    <!-- PORTADA Y ENUNCIADO                 -->
+    <!-- ==================================== -->
+
+    <section class="hero">
+
+      <article class="tarjeta hero-principal">
+
+        <span class="etiqueta">
+          Métodos matemáticos · Aplicación en ingeniería
+        </span>
+
+        <h1>
+          Variación del caudal
+          <span>
+            en un canal hidráulico
+          </span>
+        </h1>
+
+        <p class="subtitulo">
+
+          El caudal acumulado se representa mediante una integral
+          con límites variables. Se desea encontrar su rapidez de
+          cambio y evaluarla en los puntos \(x=2\), \(x=3\) y \(x=4\).
+
+        </p>
+
+        <div class="formula-principal">
+
+          \[
+            Q(x)=\int_{x}^{2x}t^{2}e^{-x}\,dt
+          \]
+
+        </div>
+
+      </article>
+
+      <aside class="tarjeta hero-datos">
+
+        <div class="dato">
+
+          <span>
+            Variable de integración
+          </span>
+
+          <strong>
+            \(t\)
+          </strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>
+            Parámetro del modelo
+          </span>
+
+          <strong>
+            \(x\)
+          </strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>
+            Resultado esperado
+          </span>
+
+          <strong>
+            \(Q'(x)=\dfrac{7}{3}x^2e^{-x}(3-x)\)
+          </strong>
+
+        </div>
+
+      </aside>
+
+    </section>
+
+    <!-- ==================================== -->
+    <!-- RESOLUCIÓN COMPLETA                 -->
+    <!-- ==================================== -->
+
+    <section class="tarjeta demostracion">
+
+      <div class="cabecera-seccion">
+
+        <div>
+
+          <h2>
+            Resolución completa del ejercicio
+          </h2>
+
+          <p>
+            Se presentan dos métodos: aplicando la Regla de
+            Leibniz e integrando primero.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="metodos">
+
+        <!-- MÉTODO 1 -->
+
+        <article class="metodo">
+
+          <div class="metodo-numero">
+            1
+          </div>
+
+          <h3>
+            Aplicando la Regla de Leibniz
+          </h3>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 1: fórmula general
+            </span>
+
+            Cuando el integrando también depende de \(x\), se utiliza:
+
+            \[
+              \frac{d}{dx}
+              \int_{a(x)}^{b(x)}
+              f(t,x)\,dt
+              =
+              f(b(x),x)b'(x)
+              -
+              f(a(x),x)a'(x)
+              +
+              \int_{a(x)}^{b(x)}
+              \frac{\partial f}{\partial x}(t,x)\,dt
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 2: identificar los elementos
+            </span>
+
+            \[
+              f(t,x)=t^2e^{-x}
+            \]
+
+            \[
+              a(x)=x
+              \qquad
+              b(x)=2x
+            \]
+
+            \[
+              a'(x)=1
+              \qquad
+              b'(x)=2
+            \]
+
+            La derivada parcial del integrando respecto a \(x\) es:
+
+            \[
+              \frac{\partial f}{\partial x}
+              =
+              -t^2e^{-x}
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 3: sustituir
+            </span>
+
+            \[
+              Q'(x)
+              =
+              \left((2x)^2e^{-x}\right)(2)
+              -
+              \left(x^2e^{-x}\right)(1)
+              +
+              \int_x^{2x}-t^2e^{-x}\,dt
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 4: simplificar los extremos
+            </span>
+
+            \[
+              \left((2x)^2e^{-x}\right)(2)
+              -
+              x^2e^{-x}
+            \]
+
+            \[
+              =
+              8x^2e^{-x}
+              -
+              x^2e^{-x}
+            \]
+
+            \[
+              =
+              7x^2e^{-x}
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 5: resolver la integral adicional
+            </span>
+
+            \[
+              \int_x^{2x}-t^2e^{-x}\,dt
+              =
+              -e^{-x}
+              \int_x^{2x}t^2\,dt
+            \]
+
+            \[
+              =
+              -e^{-x}
+              \left[
+                \frac{t^3}{3}
+              \right]_x^{2x}
+            \]
+
+            \[
+              =
+              -e^{-x}
+              \left(
+                \frac{(2x)^3-x^3}{3}
+              \right)
+            \]
+
+            \[
+              =
+              -\frac{7}{3}x^3e^{-x}
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 6: unir los resultados
+            </span>
+
+            \[
+              Q'(x)
+              =
+              7x^2e^{-x}
+              -
+              \frac{7}{3}x^3e^{-x}
+            \]
+
+            Factorizando:
+
+            \[
+              Q'(x)
+              =
+              \frac{7}{3}x^2e^{-x}(3-x)
+            \]
+
+          </div>
+
+          <div class="resultado-final">
+
+            \[
+              \boxed{
+                Q'(x)
+                =
+                \frac{7}{3}x^2e^{-x}(3-x)
+              }
+            \]
+
+          </div>
+
+          <div class="nota-importante">
+
+            <strong>
+              Importante:
+            </strong>
+
+            Como \(e^{-x}\) depende de \(x\), la Regla de Leibniz
+            incluye el término de la derivada parcial del integrando.
+
+          </div>
+
+        </article>
+
+        <!-- MÉTODO 2 -->
+
+        <article class="metodo">
+
+          <div class="metodo-numero">
+            2
+          </div>
+
+          <h3>
+            Integrando primero
+          </h3>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 1: sacar \(e^{-x}\) de la integral
+            </span>
+
+            Como \(e^{-x}\) no depende de \(t\):
+
+            \[
+              Q(x)
+              =
+              e^{-x}
+              \int_x^{2x}t^2\,dt
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 2: integrar \(t^2\)
+            </span>
+
+            \[
+              \int t^2\,dt
+              =
+              \frac{t^3}{3}
+            \]
+
+            Entonces:
+
+            \[
+              Q(x)
+              =
+              e^{-x}
+              \left[
+                \frac{t^3}{3}
+              \right]_x^{2x}
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 3: evaluar los límites
+            </span>
+
+            \[
+              Q(x)
+              =
+              e^{-x}
+              \left(
+                \frac{(2x)^3}{3}
+                -
+                \frac{x^3}{3}
+              \right)
+            \]
+
+            \[
+              Q(x)
+              =
+              e^{-x}
+              \left(
+                \frac{8x^3-x^3}{3}
+              \right)
+            \]
+
+            \[
+              Q(x)
+              =
+              \frac{7}{3}x^3e^{-x}
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 4: derivar con la regla del producto
+            </span>
+
+            \[
+              Q'(x)
+              =
+              \frac{7}{3}
+              \frac{d}{dx}
+              \left(
+                x^3e^{-x}
+              \right)
+            \]
+
+            \[
+              Q'(x)
+              =
+              \frac{7}{3}
+              \left(
+                3x^2e^{-x}
+                -
+                x^3e^{-x}
+              \right)
+            \]
+
+          </div>
+
+          <div class="paso">
+
+            <span class="paso-titulo">
+              Paso 5: factorizar
+            </span>
+
+            \[
+              Q'(x)
+              =
+              \frac{7}{3}
+              x^2e^{-x}(3-x)
+            \]
+
+          </div>
+
+          <div class="resultado-final">
+
+            \[
+              \boxed{
+                Q(x)
+                =
+                \frac{7}{3}x^3e^{-x}
+              }
+            \]
+
+            \[
+              \boxed{
+                Q'(x)
+                =
+                \frac{7}{3}x^2e^{-x}(3-x)
+              }
+            \]
+
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- ==================================== -->
+    <!-- SIMULADOR Y GRÁFICA                 -->
+    <!-- ==================================== -->
+
+    <section class="tarjeta panel">
+
+      <div class="cabecera-seccion">
+
+        <div>
+
+          <h2>
+            Simulador y gráfica del resultado
+          </h2>
+
+          <p>
+            La gráfica representa la rapidez de cambio \(Q'(x)\).
+          </p>
+
+        </div>
+
+        <span class="insignia-vivo">
+          ● Modelo activo
+        </span>
+
+      </div>
+
+      <div class="simulador-grid">
+
+        <div>
+
+          <div class="grafica-box">
+
+            <div class="grafica-wrap">
+
+              <canvas id="grafica"></canvas>
+
+            </div>
+
+          </div>
+
+          <div class="explicacion-grafica">
+
+            Cuando \(Q'(x)>0\), el caudal acumulado aumenta.
+
+            En \(x=3\), se cumple \(Q'(3)=0\), por lo que el
+            caudal alcanza un máximo.
+
+            Cuando \(Q'(x)<0\), el caudal acumulado disminuye.
+
+          </div>
+
+        </div>
+
+        <aside class="controles">
+
+          <div class="control">
+
+            <label for="control-x">
+
+              Posición del frente
+
+              <span class="valor-x">
+
+                <span id="valor-x">
+                  2.00
+                </span>
+
+                pies
+
+              </span>
+
+            </label>
+
+            <input
+              id="control-x"
+              type="range"
+              min="0.25"
+              max="6"
+              value="2"
+              step="0.01"
+            />
+
+            <div class="botones-x">
+
+              <button
+                type="button"
+                data-x="2"
+              >
+                x = 2
+              </button>
+
+              <button
+                type="button"
+                data-x="3"
+              >
+                x = 3
+              </button>
+
+              <button
+                type="button"
+                data-x="4"
+              >
+                x = 4
+              </button>
+
+            </div>
+
+            <button
+              id="boton-animar"
+              class="boton-animar"
+              type="button"
+            >
+              ▶ Animar recorrido
+            </button>
+
+          </div>
+
+          <div
+            id="resultado"
+            class="resultado positivo"
+          >
+
+            <small>
+              Rapidez de cambio
+            </small>
+
+            <strong id="valor-derivada">
+              Q′(2.00) ≈ 1.2631
+            </strong>
+
+            <p id="interpretacion">
+              El caudal acumulado aumenta en esta posición.
+            </p>
+
+          </div>
+
+          <div class="mini-datos">
+
+            <div class="mini-dato">
+
+              <span>
+                Caudal acumulado
+              </span>
+
+              <strong id="valor-q">
+                Q(2.00) ≈ 2.5263
+              </strong>
+
+            </div>
+
+            <div class="mini-dato">
+
+              <span>
+                Comportamiento
+              </span>
+
+              <strong id="estado-caudal">
+                Aumenta
+              </strong>
+
+            </div>
+
+          </div>
+
+        </aside>
+
+      </div>
+
+    </section>
+
+    <!-- ==================================== -->
+    <!-- TABLA FINAL                         -->
+    <!-- ==================================== -->
+
+    <section class="tarjeta tabla-resultados">
+
+      <div class="cabecera-seccion">
+
+        <div>
+
+          <h2>
+            Resultados en los puntos solicitados
+          </h2>
+
+          <p>
+            Esta tabla resume los resultados finales de la actividad.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="tabla-contenedor">
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>
+                Posición
+              </th>
+
+              <th>
+                \(Q'(x)\)
+              </th>
+
+              <th>
+                Comportamiento
+              </th>
+
+              <th>
+                Interpretación
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr>
+
+              <td>
+                2 pies
+              </td>
+
+              <td>
+                1.2631
+              </td>
+
+              <td>
+
+                <span class="estado aumenta">
+                  Aumenta
+                </span>
+
+              </td>
+
+              <td>
+                El caudal acumulado aumenta en esta posición.
+              </td>
+
+            </tr>
+
+            <tr>
+
+              <td>
+                3 pies
+              </td>
+
+              <td>
+                0.0000
+              </td>
+
+              <td>
+
+                <span class="estado equilibrio">
+                  Punto crítico
+                </span>
+
+              </td>
+
+              <td>
+                El caudal alcanza su valor máximo.
+              </td>
+
+            </tr>
+
+            <tr>
+
+              <td>
+                4 pies
+              </td>
+
+              <td>
+                −0.6838
+              </td>
+
+              <td>
+
+                <span class="estado disminuye">
+                  Disminuye
+                </span>
+
+              </td>
+
+              <td>
+                El caudal acumulado disminuye en esta posición.
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+    <footer>
+
+      Simulación educativa basada en
+
+      \(Q(x)=\int_x^{2x}t^2e^{-x}\,dt\).
+
+    </footer>
+
+  </main>
+
+  <script>
+    const controlX =
+      document.getElementById("control-x");
+
+    const valorX =
+      document.getElementById("valor-x");
+
+    const valorDerivada =
+      document.getElementById("valor-derivada");
+
+    const valorQ =
+      document.getElementById("valor-q");
+
+    const interpretacion =
+      document.getElementById("interpretacion");
+
+    const estadoCaudal =
+      document.getElementById("estado-caudal");
+
+    const resultado =
+      document.getElementById("resultado");
+
+    const botonAnimar =
+      document.getElementById("boton-animar");
+
+    let intervaloAnimacion = null;
+
+    /* ==================================== */
+    /* FUNCIÓN Q(x)                        */
+    /* ==================================== */
+
+    function caudalAcumulado(x) {
+
+      return (
+        (7 / 3)
+        *
+        Math.pow(x, 3)
+        *
+        Math.exp(-x)
+      );
+
+    }
+
+    /* ==================================== */
+    /* DERIVADA Q'(x)                      */
+    /* ==================================== */
+
+    function derivadaCaudal(x) {
+
+      return (
+        (7 / 3)
+        *
+        Math.pow(x, 2)
+        *
+        Math.exp(-x)
+        *
+        (3 - x)
+      );
+
+    }
+
+    /* ==================================== */
+    /* DATOS PARA LA GRÁFICA               */
+    /* ==================================== */
+
+    const puntosX = [];
+    const puntosY = [];
+
+    for (
+      let x = 0.25;
+      x <= 6.001;
+      x += 0.05
+    ) {
+
+      puntosX.push(
+        Number(x.toFixed(2))
+      );
+
+      puntosY.push(
+        derivadaCaudal(x)
+      );
+
+    }
+
+    /* ==================================== */
+    /* CREAR GRÁFICA                       */
+    /* ==================================== */
+
+    const contexto =
+      document
+        .getElementById("grafica")
+        .getContext("2d");
+
+    const gradiente =
+      contexto.createLinearGradient(
+        0,
+        0,
+        0,
+        380
+      );
+
+    gradiente.addColorStop(
+      0,
+      "rgba(109, 40, 217, 0.32)"
+    );
+
+    gradiente.addColorStop(
+      1,
+      "rgba(109, 40, 217, 0.02)"
+    );
+
+    const grafica =
+      new Chart(
+        contexto,
+        {
+
+          type: "line",
+
+          data: {
+
+            labels: puntosX,
+
+            datasets: [
+
+              {
+                label:
+                  "Q′(x) = (7/3)x²e⁻ˣ(3 − x)",
+
+                data: puntosY,
+
+                borderColor:
+                  "#6d28d9",
+
+                backgroundColor:
+                  gradiente,
+
+                borderWidth: 3,
+
+                fill: true,
+
+                pointRadius: 0,
+
+                tension: 0.32
+              },
+
+              {
+                label:
+                  "Posición seleccionada",
+
+                data: [],
+
+                borderColor:
+                  "#ef4444",
+
+                backgroundColor:
+                  "#ef4444",
+
+                pointRadius: 7,
+
+                pointHoverRadius: 8,
+
+                showLine: false
+              }
+
+            ]
+
+          },
+
+          options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            interaction: {
+
+              intersect: false,
+
+              mode: "index"
+
+            },
+
+            plugins: {
+
+              legend: {
+
+                labels: {
+
+                  usePointStyle: true,
+
+                  boxWidth: 9,
+
+                  font: {
+
+                    weight: "bold"
+
+                  }
+
+                }
+
+              },
+
+              tooltip: {
+
+                callbacks: {
+
+                  label(context) {
+
+                    if (
+                      context.raw === null
+                    ) {
+
+                      return "";
+
+                    }
+
+                    return (
+                      context.dataset.label
+                      +
+                      ": "
+                      +
+                      Number(
+                        context.raw
+                      ).toFixed(4)
+                    );
+
+                  }
+
+                }
+
+              }
+
+            },
+
+            scales: {
+
+              x: {
+
+                title: {
+
+                  display: true,
+
+                  text:
+                    "Posición x (pies)",
+
+                  font: {
+
+                    weight: "bold"
+
+                  }
+
+                },
+
+                ticks: {
+
+                  maxTicksLimit: 10
+
+                },
+
+                grid: {
+
+                  color:
+                    "rgba(109, 40, 217, 0.08)"
+
+                }
+
+              },
+
+              y: {
+
+                title: {
+
+                  display: true,
+
+                  text:
+                    "Rapidez de cambio Q′(x)",
+
+                  font: {
+
+                    weight: "bold"
+
+                  }
+
+                },
+
+                grid: {
+
+                  color:
+                    "rgba(109, 40, 217, 0.08)"
+
+                }
+
+              }
+
+            }
+
+          }
+
+        }
+      );
+
+    /* ==================================== */
+    /* INTERPRETACIÓN                      */
+    /* ==================================== */
+
+    function obtenerInterpretacion(
+      derivada
+    ) {
+
+      if (
+        Math.abs(derivada) < 0.005
+      ) {
+
+        return {
+
+          clase: "cero",
+
+          estado:
+            "Punto crítico",
+
+          texto:
+            "La rapidez de cambio es cero. El caudal acumulado alcanza su valor máximo."
+
+        };
+
+      }
+
+      if (
+        derivada > 0
+      ) {
+
+        return {
+
+          clase:
+            "positivo",
+
+          estado:
+            "Aumenta",
+
+          texto:
+            "El caudal acumulado aumenta porque la rapidez de cambio es positiva."
+
+        };
+
+      }
+
+      return {
+
+        clase:
+          "negativo",
+
+        estado:
+          "Disminuye",
+
+        texto:
+          "El caudal acumulado disminuye porque la rapidez de cambio es negativa."
+
+      };
+
+    }
+
+    /* ==================================== */
+    /* ACTUALIZAR SIMULADOR                */
+    /* ==================================== */
+
+    function actualizarSimulador(x) {
+
+      const derivada =
+        derivadaCaudal(x);
+
+      const caudal =
+        caudalAcumulado(x);
+
+      const lectura =
+        obtenerInterpretacion(
+          derivada
+        );
+
+      valorX.textContent =
+        x.toFixed(2);
+
+      valorDerivada.textContent =
+        `Q′(${x.toFixed(2)}) ≈ ${derivada.toFixed(4)}`;
+
+      valorQ.textContent =
+        `Q(${x.toFixed(2)}) ≈ ${caudal.toFixed(4)}`;
+
+      interpretacion.textContent =
+        lectura.texto;
+
+      estadoCaudal.textContent =
+        lectura.estado;
+
+      resultado.classList.remove(
+        "positivo",
+        "negativo",
+        "cero"
+      );
+
+      resultado.classList.add(
+        lectura.clase
+      );
+
+      const indice =
+        puntosX.reduce(
+          (
+            mejor,
+            valor,
+            indiceActual
+          ) => {
+
+            return (
+              Math.abs(valor - x)
+              <
+              Math.abs(
+                puntosX[mejor] - x
+              )
+            )
+              ? indiceActual
+              : mejor;
+
+          },
+          0
+        );
+
+      const datosMarcador =
+        new Array(
+          puntosX.length
+        ).fill(null);
+
+      datosMarcador[indice] =
+        puntosY[indice];
+
+      grafica
+        .data
+        .datasets[1]
+        .data =
+          datosMarcador;
+
+      grafica.update("none");
+
+    }
+
+    /* ==================================== */
+    /* CONTROL DESLIZABLE                  */
+    /* ==================================== */
+
+    controlX.addEventListener(
+      "input",
+      () => {
+
+        detenerAnimacion();
+
+        actualizarSimulador(
+          Number(
+            controlX.value
+          )
+        );
+
+      }
+    );
+
+    /* ==================================== */
+    /* BOTONES X = 2, 3 Y 4                */
+    /* ==================================== */
+
+    document
+      .querySelectorAll("[data-x]")
+      .forEach(
+        (boton) => {
+
+          boton.addEventListener(
+            "click",
+            () => {
+
+              detenerAnimacion();
+
+              const x =
+                Number(
+                  boton.dataset.x
+                );
+
+              controlX.value =
+                x;
+
+              actualizarSimulador(
+                x
+              );
+
+            }
+          );
+
+        }
+      );
+
+    /* ==================================== */
+    /* DETENER ANIMACIÓN                   */
+    /* ==================================== */
+
+    function detenerAnimacion() {
+
+      if (
+        intervaloAnimacion
+      ) {
+
+        clearInterval(
+          intervaloAnimacion
+        );
+
+        intervaloAnimacion =
+          null;
+
+        botonAnimar.textContent =
+          "▶ Animar recorrido";
+
+      }
+
+    }
+
+    /* ==================================== */
+    /* ANIMAR RECORRIDO                    */
+    /* ==================================== */
+
+    botonAnimar.addEventListener(
+      "click",
+      () => {
+
+        if (
+          intervaloAnimacion
+        ) {
+
+          detenerAnimacion();
+
+          return;
+
+        }
+
+        let x = 0.25;
+
+        controlX.value =
+          x;
+
+        botonAnimar.textContent =
+          "⏸ Detener animación";
+
+        intervaloAnimacion =
+          setInterval(
+            () => {
+
+              x += 0.03;
+
+              if (
+                x > 6
+              ) {
+
+                detenerAnimacion();
+
+                x = 0.25;
+
+                return;
+
+              }
+
+              controlX.value =
+                x;
+
+              actualizarSimulador(
+                x
+              );
+
+            },
+            45
+          );
+
+      }
+    );
+
+    /* ==================================== */
+    /* VALOR INICIAL                       */
+    /* ==================================== */
+
+    actualizarSimulador(2);
+  </script>
+
+</body>
+</html>

@@ -1,4 +1,4 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -26,6 +26,9 @@
     async
     src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
   ></script>
+
+  <!-- Librería Three.js para la simulación hidráulica 3D -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
   <style>
     :root {
@@ -850,6 +853,199 @@
         height: 290px;
       }
     }
+
+
+    /* ==================================== */
+    /* VISTA 3D DEL CANAL HIDRÁULICO       */
+    /* ==================================== */
+
+    .selector-vista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .selector-vista button {
+      border: 1px solid var(--borde);
+      border-radius: 999px;
+      padding: 11px 18px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--morado-oscuro);
+      font-weight: 900;
+      cursor: pointer;
+      transition: 0.22s ease;
+    }
+
+    .selector-vista button:hover {
+      transform: translateY(-2px);
+      border-color: #a78bfa;
+    }
+
+    .selector-vista button.activo {
+      color: #fff;
+      border-color: var(--morado);
+      background: linear-gradient(135deg, #5b21b6, #8b5cf6);
+      box-shadow: 0 10px 24px rgba(109, 40, 217, 0.30);
+    }
+
+    .vista-simulador {
+      display: none;
+    }
+
+    .vista-simulador.activa {
+      display: block;
+    }
+
+    #canal3d-box {
+      position: relative;
+      height: 520px;
+      overflow: hidden;
+      border: 1px solid rgba(196, 181, 253, 0.8);
+      border-radius: 24px;
+      background:
+        linear-gradient(to bottom, #8fd5ff 0%, #d9f2ff 52%, #799d52 52%, #47652f 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,0.45),
+        0 18px 40px rgba(30, 41, 59, 0.16);
+    }
+
+    #canal3d-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 52% 35%, transparent 45%, rgba(15,23,42,.18) 100%),
+        linear-gradient(to top, rgba(15,23,42,.10), transparent 35%);
+      mix-blend-mode: multiply;
+    }
+
+    #canal3d-canvas {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canal3d-canvas:active {
+      cursor: grabbing;
+    }
+
+    .canal3d-hud {
+      position: absolute;
+      inset: 18px auto auto 18px;
+      z-index: 5;
+      width: min(330px, calc(100% - 36px));
+      padding: 17px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      border-radius: 18px;
+      color: white;
+      background: rgba(8, 20, 35, 0.78);
+      backdrop-filter: blur(13px);
+      box-shadow: 0 18px 38px rgba(2, 8, 23, 0.34);
+      pointer-events: none;
+    }
+
+    .canal3d-hud small {
+      display: block;
+      opacity: 0.76;
+      margin-bottom: 7px;
+      font-weight: 700;
+    }
+
+    .canal3d-hud strong {
+      display: block;
+      font-size: 1.02rem;
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+
+    .canal3d-hud > span {
+      display: block;
+      line-height: 1.5;
+      margin-top: 5px;
+      opacity: 0.95;
+    }
+
+    .canal3d-modelo-activo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 13px;
+      color: #6ee7b7;
+      font-size: 0.90rem;
+      font-weight: 900;
+    }
+
+    .canal3d-modelo-activo span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.15);
+      animation: pulso-modelo 1.7s ease-in-out infinite;
+    }
+
+    @keyframes pulso-modelo {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(.75); opacity: .65; }
+    }
+
+    .canal3d-instruccion {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      z-index: 5;
+      padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      color: white;
+      background: rgba(8, 20, 35, 0.76);
+      backdrop-filter: blur(8px);
+      font-size: 0.80rem;
+      font-weight: 800;
+      pointer-events: none;
+      box-shadow: 0 10px 24px rgba(2,8,23,.25);
+    }
+
+    .canal3d-error {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      place-items: center;
+      padding: 30px;
+      text-align: center;
+      color: #7f1d1d;
+      background: #fff1f2;
+      font-weight: 800;
+    }
+
+    .canal3d-error.visible {
+      display: grid;
+    }
+
+    @media (max-width: 620px) {
+      #canal3d-box {
+        height: 390px;
+      }
+
+      .canal3d-hud {
+        inset: 12px auto auto 12px;
+        width: min(290px, calc(100% - 24px));
+        padding: 13px 14px;
+      }
+
+      .canal3d-instruccion {
+        display: none;
+      }
+    }
+
   </style>
 </head>
 
@@ -1353,14 +1549,40 @@
 
         <div>
 
-          <div class="grafica-box">
+          <div class="selector-vista" aria-label="Seleccionar vista del simulador">
+            <button id="boton-vista-grafica" class="activo" type="button">📈 Gráfica matemática</button>
+            <button id="boton-vista-3d" type="button">🌊 Canal hidráulico 3D</button>
+          </div>
 
-            <div class="grafica-wrap">
-
-              <canvas id="grafica"></canvas>
-
+          <div id="vista-grafica" class="vista-simulador activa">
+            <div class="grafica-box">
+              <div class="grafica-wrap">
+                <canvas id="grafica"></canvas>
+              </div>
             </div>
+          </div>
 
+          <div id="vista-canal-3d" class="vista-simulador">
+            <div id="canal3d-box">
+              <canvas id="canal3d-canvas"></canvas>
+
+              <div class="canal3d-hud">
+                <small>Simulación física sincronizada</small>
+                <strong id="canal3d-posicion">Posición: x = 2.00 pies</strong>
+                <strong id="canal3d-caudal">Caudal: Q(x) ≈ 2.5263</strong>
+                <span id="canal3d-estado">El caudal está aumentando.</span>
+                <div class="canal3d-modelo-activo">
+                  <span></span>
+                  Modelo activo
+                </div>
+              </div>
+
+              <div class="canal3d-instruccion">Arrastra para girar · Rueda para acercar</div>
+
+              <div id="canal3d-error" class="canal3d-error">
+                No se pudo cargar Three.js. Abre el archivo en Chrome con conexión a internet.
+              </div>
+            </div>
           </div>
 
           <div class="explicacion-grafica">
@@ -1660,7 +1882,53 @@
     const botonAnimar =
       document.getElementById("boton-animar");
 
+    const botonVistaGrafica =
+      document.getElementById("boton-vista-grafica");
+
+    const botonVista3D =
+      document.getElementById("boton-vista-3d");
+
+    const vistaGrafica =
+      document.getElementById("vista-grafica");
+
+    const vistaCanal3D =
+      document.getElementById("vista-canal-3d");
+
+    const canal3DPosicion =
+      document.getElementById("canal3d-posicion");
+
+    const canal3DCaudal =
+      document.getElementById("canal3d-caudal");
+
+    const canal3DEstado =
+      document.getElementById("canal3d-estado");
+
     let intervaloAnimacion = null;
+    let canal3D = null;
+
+    botonVistaGrafica.addEventListener("click", () => {
+      botonVistaGrafica.classList.add("activo");
+      botonVista3D.classList.remove("activo");
+      vistaGrafica.classList.add("activa");
+      vistaCanal3D.classList.remove("activa");
+      requestAnimationFrame(() => grafica.resize());
+    });
+
+    botonVista3D.addEventListener("click", () => {
+      botonVista3D.classList.add("activo");
+      botonVistaGrafica.classList.remove("activo");
+      vistaCanal3D.classList.add("activa");
+      vistaGrafica.classList.remove("activa");
+
+      if (!canal3D) {
+        canal3D = crearCanal3D();
+      }
+
+      if (canal3D) {
+        canal3D.redimensionar();
+        canal3D.actualizar(Number(controlX.value));
+      }
+    });
 
     /* ==================================== */
     /* FUNCIÓN Q(x)                        */
@@ -2076,6 +2344,608 @@
 
       grafica.update("none");
 
+      canal3DPosicion.textContent =
+        `Posición: x = ${x.toFixed(2)} pies`;
+
+      canal3DCaudal.textContent =
+        `Caudal: Q(x) ≈ ${caudal.toFixed(4)}`;
+
+      canal3DEstado.textContent =
+        lectura.texto;
+
+      if (canal3D) {
+        canal3D.actualizar(x);
+      }
+
+    }
+
+
+    /* ==================================== */
+    /* ESCENA 3D DEL CANAL                 */
+    /* ==================================== */
+
+    function crearCanal3D() {
+      const canvas = document.getElementById("canal3d-canvas");
+      const contenedor = document.getElementById("canal3d-box");
+      const error = document.getElementById("canal3d-error");
+
+      if (!window.THREE) {
+        error.classList.add("visible");
+        return null;
+      }
+
+      try {
+        const escena = new THREE.Scene();
+        escena.fog = new THREE.FogExp2(0xb9dff2, 0.011);
+
+        const camara = new THREE.PerspectiveCamera(45, 1, 0.1, 180);
+        camara.position.set(11.5, 4.9, 15.5);
+
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: false,
+          powerPreference: "high-performance"
+        });
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.18;
+
+        function crearTexturaProcedural(tipo, tamano = 512) {
+          const lienzo = document.createElement("canvas");
+          lienzo.width = tamano;
+          lienzo.height = tamano;
+          const ctx = lienzo.getContext("2d");
+
+          if (tipo === "concreto") {
+            ctx.fillStyle = "#8d9296";
+            ctx.fillRect(0, 0, tamano, tamano);
+
+            for (let i = 0; i < 15000; i += 1) {
+              const gris = 105 + Math.floor(Math.random() * 65);
+              const alfa = 0.05 + Math.random() * 0.15;
+              ctx.fillStyle = `rgba(${gris},${gris},${gris},${alfa})`;
+              const s = Math.random() * 2.3;
+              ctx.fillRect(Math.random() * tamano, Math.random() * tamano, s, s);
+            }
+
+            for (let i = 0; i < 32; i += 1) {
+              ctx.strokeStyle = `rgba(45,50,53,${0.05 + Math.random() * 0.08})`;
+              ctx.lineWidth = 0.5 + Math.random() * 1.5;
+              ctx.beginPath();
+              let x = Math.random() * tamano;
+              let y = Math.random() * tamano;
+              ctx.moveTo(x, y);
+              for (let j = 0; j < 6; j += 1) {
+                x += (Math.random() - 0.5) * 50;
+                y += Math.random() * 28;
+                ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            }
+          }
+
+          if (tipo === "cesped") {
+            const grad = ctx.createLinearGradient(0, 0, tamano, tamano);
+            grad.addColorStop(0, "#688e45");
+            grad.addColorStop(1, "#385727");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, tamano, tamano);
+
+            for (let i = 0; i < 9000; i += 1) {
+              const verde = 70 + Math.floor(Math.random() * 80);
+              ctx.strokeStyle = `rgba(${40 + Math.floor(Math.random() * 35)},${verde},${25 + Math.floor(Math.random() * 35)},${0.16 + Math.random() * 0.25})`;
+              const x = Math.random() * tamano;
+              const y = Math.random() * tamano;
+              ctx.beginPath();
+              ctx.moveTo(x, y);
+              ctx.lineTo(x + (Math.random() - 0.5) * 3, y - 2 - Math.random() * 5);
+              ctx.stroke();
+            }
+          }
+
+          const textura = new THREE.CanvasTexture(lienzo);
+          textura.colorSpace = THREE.SRGBColorSpace;
+          textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+          return textura;
+        }
+
+        const texturaConcreto = crearTexturaProcedural("concreto");
+        texturaConcreto.repeat.set(3, 12);
+
+        const texturaCesped = crearTexturaProcedural("cesped");
+        texturaCesped.repeat.set(14, 14);
+
+        const cielo = new THREE.Mesh(
+          new THREE.SphereGeometry(90, 48, 24),
+          new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            uniforms: {
+              colorSuperior: { value: new THREE.Color(0x4ba5df) },
+              colorHorizonte: { value: new THREE.Color(0xd8f1ff) },
+              desplazamiento: { value: 18.0 },
+              exponente: { value: 0.70 }
+            },
+            vertexShader: `
+              varying vec3 posicionMundo;
+              void main() {
+                vec4 mundo = modelMatrix * vec4(position, 1.0);
+                posicionMundo = mundo.xyz;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              }
+            `,
+            fragmentShader: `
+              uniform vec3 colorSuperior;
+              uniform vec3 colorHorizonte;
+              uniform float desplazamiento;
+              uniform float exponente;
+              varying vec3 posicionMundo;
+              void main() {
+                float h = normalize(posicionMundo + vec3(0.0, desplazamiento, 0.0)).y;
+                float mezcla = max(pow(max(h, 0.0), exponente), 0.0);
+                gl_FragColor = vec4(mix(colorHorizonte, colorSuperior, mezcla), 1.0);
+              }
+            `
+          })
+        );
+        escena.add(cielo);
+
+        const luzAmbiente = new THREE.HemisphereLight(0xeaf8ff, 0x445b2f, 2.15);
+        escena.add(luzAmbiente);
+
+        const sol = new THREE.DirectionalLight(0xfff2d8, 3.4);
+        sol.position.set(-13, 20, 9);
+        sol.castShadow = true;
+        sol.shadow.mapSize.set(2048, 2048);
+        sol.shadow.camera.left = -26;
+        sol.shadow.camera.right = 26;
+        sol.shadow.camera.top = 26;
+        sol.shadow.camera.bottom = -26;
+        sol.shadow.bias = -0.00012;
+        escena.add(sol);
+
+        const suelo = new THREE.Mesh(
+          new THREE.PlaneGeometry(120, 120, 1, 1),
+          new THREE.MeshStandardMaterial({
+            map: texturaCesped,
+            color: 0x7da158,
+            roughness: 1
+          })
+        );
+        suelo.rotation.x = -Math.PI / 2;
+        suelo.position.y = -2.82;
+        suelo.receiveShadow = true;
+        escena.add(suelo);
+
+        const materialMontana = new THREE.MeshStandardMaterial({
+          color: 0x405b3d,
+          roughness: 1,
+          flatShading: true
+        });
+
+        for (let fila = 0; fila < 2; fila += 1) {
+          for (let i = 0; i < 12; i += 1) {
+            const radio = 3.6 + Math.random() * 5.5;
+            const altura = 5.5 + Math.random() * 8;
+            const montana = new THREE.Mesh(
+              new THREE.ConeGeometry(radio, altura, 7),
+              materialMontana
+            );
+            montana.position.set(
+              -44 + i * 8.2 + (fila ? 2 : 0),
+              -2.6 + altura / 2,
+              -37 - fila * 9 + Math.random() * 3
+            );
+            montana.rotation.y = Math.random() * Math.PI;
+            escena.add(montana);
+          }
+        }
+
+        const materialTronco = new THREE.MeshStandardMaterial({
+          color: 0x5a3a22,
+          roughness: 1
+        });
+        const materialPino = new THREE.MeshStandardMaterial({
+          color: 0x244d2f,
+          roughness: 1,
+          flatShading: true
+        });
+
+        function crearPino(x, z, escala) {
+          const grupo = new THREE.Group();
+
+          const tronco = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.10 * escala, 0.16 * escala, 1.4 * escala, 8),
+            materialTronco
+          );
+          tronco.position.y = -2.1 + 0.7 * escala;
+          tronco.castShadow = true;
+          grupo.add(tronco);
+
+          for (let nivel = 0; nivel < 3; nivel += 1) {
+            const copa = new THREE.Mesh(
+              new THREE.ConeGeometry(
+                (0.75 - nivel * 0.13) * escala,
+                1.8 * escala,
+                9
+              ),
+              materialPino
+            );
+            copa.position.y = -1.5 + (0.72 + nivel * 0.55) * escala;
+            copa.castShadow = true;
+            grupo.add(copa);
+          }
+
+          grupo.position.set(x, 0, z);
+          escena.add(grupo);
+        }
+
+        for (let i = 0; i < 38; i += 1) {
+          const lado = i % 2 === 0 ? -1 : 1;
+          crearPino(
+            lado * (8.5 + Math.random() * 25),
+            -22 + Math.random() * 48,
+            0.7 + Math.random() * 1.25
+          );
+        }
+
+        const concreto = new THREE.MeshStandardMaterial({
+          map: texturaConcreto,
+          color: 0xa2a6a9,
+          roughness: 0.92,
+          metalness: 0.02
+        });
+
+        const concretoOscuro = new THREE.MeshStandardMaterial({
+          map: texturaConcreto,
+          color: 0x686e72,
+          roughness: 0.98
+        });
+
+        const grupoCanal = new THREE.Group();
+        grupoCanal.rotation.y = -0.13;
+        escena.add(grupoCanal);
+
+        const pisoCanal = new THREE.Mesh(
+          new THREE.BoxGeometry(8.0, 0.50, 38),
+          concretoOscuro
+        );
+        pisoCanal.position.y = -2.15;
+        pisoCanal.receiveShadow = true;
+        pisoCanal.castShadow = true;
+        grupoCanal.add(pisoCanal);
+
+        const paredIzquierda = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 4.15, 38),
+          concreto
+        );
+        paredIzquierda.position.set(-4.15, -0.15, 0);
+        paredIzquierda.rotation.z = -0.055;
+        paredIzquierda.castShadow = true;
+        paredIzquierda.receiveShadow = true;
+        grupoCanal.add(paredIzquierda);
+
+        const paredDerecha = paredIzquierda.clone();
+        paredDerecha.position.x = 4.15;
+        paredDerecha.rotation.z = 0.055;
+        grupoCanal.add(paredDerecha);
+
+        const bordeIzquierdo = new THREE.Mesh(
+          new THREE.BoxGeometry(1.0, 0.42, 38.5),
+          concreto
+        );
+        bordeIzquierdo.position.set(-4.43, 1.93, 0);
+        bordeIzquierdo.castShadow = true;
+        bordeIzquierdo.receiveShadow = true;
+        grupoCanal.add(bordeIzquierdo);
+
+        const bordeDerecho = bordeIzquierdo.clone();
+        bordeDerecho.position.x = 4.43;
+        grupoCanal.add(bordeDerecho);
+
+        const aguaGeometria = new THREE.PlaneGeometry(7.35, 37.5, 70, 180);
+        aguaGeometria.rotateX(-Math.PI / 2);
+        const posicionesAgua = aguaGeometria.attributes.position;
+        const baseAgua = new Float32Array(posicionesAgua.array);
+
+        const aguaMaterial = new THREE.MeshPhysicalMaterial({
+          color: 0x087fc1,
+          transparent: true,
+          opacity: 0.88,
+          roughness: 0.08,
+          metalness: 0.03,
+          transmission: 0.10,
+          thickness: 0.7,
+          ior: 1.333,
+          clearcoat: 1,
+          clearcoatRoughness: 0.05,
+          reflectivity: 0.95,
+          side: THREE.DoubleSide
+        });
+
+        const agua = new THREE.Mesh(aguaGeometria, aguaMaterial);
+        agua.position.y = -0.70;
+        agua.receiveShadow = true;
+        grupoCanal.add(agua);
+
+        const reflejo = new THREE.Mesh(
+          new THREE.PlaneGeometry(6.9, 37.0),
+          new THREE.MeshBasicMaterial({
+            color: 0xc9f4ff,
+            transparent: true,
+            opacity: 0.09,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        reflejo.rotation.x = -Math.PI / 2;
+        reflejo.position.y = -0.61;
+        grupoCanal.add(reflejo);
+
+        const espumaMaterial = new THREE.MeshBasicMaterial({
+          color: 0xf4fdff,
+          transparent: true,
+          opacity: 0.82,
+          depthWrite: false
+        });
+
+        const espumas = [];
+        for (let i = 0; i < 145; i += 1) {
+          const espuma = new THREE.Mesh(
+            new THREE.SphereGeometry(0.025 + Math.random() * 0.050, 7, 7),
+            espumaMaterial
+          );
+          espuma.position.set(
+            (Math.random() - 0.5) * 6.7,
+            -0.56 + Math.random() * 0.06,
+            (Math.random() - 0.5) * 36
+          );
+          espuma.scale.set(1.1 + Math.random() * 2.2, 0.45, 2.0 + Math.random() * 4.0);
+          grupoCanal.add(espuma);
+          espumas.push(espuma);
+        }
+
+        const ondasOrilla = [];
+        for (const lado of [-1, 1]) {
+          for (let i = 0; i < 20; i += 1) {
+            const linea = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.05 + Math.random() * 0.09, 0.75 + Math.random() * 1.8),
+              new THREE.MeshBasicMaterial({
+                color: 0xeafcff,
+                transparent: true,
+                opacity: 0.22 + Math.random() * 0.22,
+                side: THREE.DoubleSide,
+                depthWrite: false
+              })
+            );
+            linea.rotation.x = -Math.PI / 2;
+            linea.position.set(
+              lado * (3.42 + Math.random() * 0.12),
+              -0.55,
+              -17 + Math.random() * 34
+            );
+            grupoCanal.add(linea);
+            ondasOrilla.push(linea);
+          }
+        }
+
+        const marcadorMaterial = new THREE.MeshStandardMaterial({
+          color: 0xd91f26,
+          emissive: 0x3a0000,
+          emissiveIntensity: 0.30,
+          roughness: 0.42,
+          metalness: 0.08
+        });
+
+        const poste = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.095, 4.9, 18),
+          marcadorMaterial
+        );
+        poste.position.set(0, 0.15, 0);
+        poste.castShadow = true;
+        grupoCanal.add(poste);
+
+        const baseMarcador = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.27, 0.35, 0.16, 24),
+          marcadorMaterial
+        );
+        baseMarcador.position.y = -2.40;
+        poste.add(baseMarcador);
+
+        const etiquetaLienzo = document.createElement("canvas");
+        etiquetaLienzo.width = 512;
+        etiquetaLienzo.height = 180;
+        const etiquetaCtx = etiquetaLienzo.getContext("2d");
+        const etiquetaTextura = new THREE.CanvasTexture(etiquetaLienzo);
+        etiquetaTextura.colorSpace = THREE.SRGBColorSpace;
+
+        function actualizarEtiqueta(x) {
+          etiquetaCtx.clearRect(0, 0, 512, 180);
+          etiquetaCtx.fillStyle = "#b11219";
+          etiquetaCtx.beginPath();
+          etiquetaCtx.roundRect(20, 18, 472, 130, 34);
+          etiquetaCtx.fill();
+          etiquetaCtx.strokeStyle = "rgba(255,255,255,.55)";
+          etiquetaCtx.lineWidth = 4;
+          etiquetaCtx.stroke();
+
+          etiquetaCtx.fillStyle = "white";
+          etiquetaCtx.font = "900 68px Arial";
+          etiquetaCtx.textAlign = "center";
+          etiquetaCtx.textBaseline = "middle";
+          etiquetaCtx.fillText(`x = ${x.toFixed(2)}`, 256, 84);
+          etiquetaTextura.needsUpdate = true;
+        }
+
+        const etiqueta = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: etiquetaTextura,
+            transparent: true,
+            depthTest: false
+          })
+        );
+        etiqueta.scale.set(2.35, 0.82, 1);
+        etiqueta.position.y = 2.72;
+        poste.add(etiqueta);
+        actualizarEtiqueta(2);
+
+        let objetivoRotacionX = -0.03;
+        let objetivoRotacionY = -0.07;
+        let rotacionX = objetivoRotacionX;
+        let rotacionY = objetivoRotacionY;
+        let distanciaCamara = 17.2;
+        let arrastrando = false;
+        let ultimoX = 0;
+        let ultimoY = 0;
+        let flujoVisual = 1;
+        let nivelObjetivo = -0.70;
+        let nivelActual = -0.70;
+        let xActual = 2;
+
+        function alPresionar(evento) {
+          arrastrando = true;
+          ultimoX = evento.clientX;
+          ultimoY = evento.clientY;
+          canvas.setPointerCapture?.(evento.pointerId);
+        }
+
+        function alMover(evento) {
+          if (!arrastrando) return;
+          const dx = evento.clientX - ultimoX;
+          const dy = evento.clientY - ultimoY;
+          ultimoX = evento.clientX;
+          ultimoY = evento.clientY;
+          objetivoRotacionY += dx * 0.0045;
+          objetivoRotacionX += dy * 0.0035;
+          objetivoRotacionX = Math.max(-0.28, Math.min(0.19, objetivoRotacionX));
+        }
+
+        function alSoltar() {
+          arrastrando = false;
+        }
+
+        canvas.addEventListener("pointerdown", alPresionar);
+        canvas.addEventListener("pointermove", alMover);
+        canvas.addEventListener("pointerup", alSoltar);
+        canvas.addEventListener("pointercancel", alSoltar);
+        canvas.addEventListener("wheel", (evento) => {
+          evento.preventDefault();
+          distanciaCamara += evento.deltaY * 0.010;
+          distanciaCamara = Math.max(12.5, Math.min(24, distanciaCamara));
+        }, { passive: false });
+
+        function redimensionar() {
+          const ancho = Math.max(1, contenedor.clientWidth);
+          const alto = Math.max(1, contenedor.clientHeight);
+          renderer.setSize(ancho, alto, false);
+          camara.aspect = ancho / alto;
+          camara.updateProjectionMatrix();
+        }
+
+        function actualizar(x) {
+          xActual = x;
+          const q = caudalAcumulado(x);
+          const qp = derivadaCaudal(x);
+
+          flujoVisual = 0.78 + Math.min(2.65, Math.abs(qp) * 1.15 + q * 0.10);
+          nivelObjetivo = -1.16 + Math.min(0.98, q / 3.25);
+
+          poste.position.z = 17 - ((x - 0.25) / (6 - 0.25)) * 34;
+          aguaMaterial.color.set(qp >= 0 ? 0x0788ca : 0x126eae);
+          actualizarEtiqueta(x);
+        }
+
+        const reloj = new THREE.Clock();
+
+        function animar() {
+          requestAnimationFrame(animar);
+
+          const tiempo = reloj.getElapsedTime();
+
+          rotacionX += (objetivoRotacionX - rotacionX) * 0.075;
+          rotacionY += (objetivoRotacionY - rotacionY) * 0.075;
+          grupoCanal.rotation.x = rotacionX;
+          grupoCanal.rotation.y = -0.13 + rotacionY;
+
+          camara.position.x = 10.7 + Math.sin(rotacionY * 1.3) * distanciaCamara * 0.33;
+          camara.position.z = 14.2 + Math.cos(rotacionY * 1.1) * distanciaCamara * 0.20;
+          camara.position.y = 4.6 - rotacionX * 7.0;
+          camara.lookAt(0, -0.45, -2.6);
+
+          nivelActual += (nivelObjetivo - nivelActual) * 0.040;
+          agua.position.y = nivelActual;
+          reflejo.position.y = nivelActual + 0.06;
+
+          for (let i = 0; i < posicionesAgua.count; i += 1) {
+            const ix = i * 3;
+            const px = baseAgua[ix];
+            const pz = baseAgua[ix + 2];
+
+            const ondaLarga =
+              Math.sin(pz * 1.05 + tiempo * 3.0 * flujoVisual) * 0.060;
+            const ondaCruzada =
+              Math.sin(px * 2.25 - pz * 0.37 + tiempo * 2.15) * 0.040;
+            const ondaFina =
+              Math.cos(px * 4.1 + pz * 0.24 + tiempo * 4.0) * 0.016;
+
+            posicionesAgua.array[ix + 1] =
+              baseAgua[ix + 1] + ondaLarga + ondaCruzada + ondaFina;
+          }
+
+          posicionesAgua.needsUpdate = true;
+          aguaGeometria.computeVertexNormals();
+
+          reflejo.material.opacity =
+            0.065 + Math.sin(tiempo * 1.5) * 0.018;
+
+          const direccion = derivadaCaudal(xActual) < 0 ? -1 : 1;
+
+          espumas.forEach((espuma, indice) => {
+            espuma.position.z +=
+              direccion * (0.022 + (indice % 11) * 0.0024) * flujoVisual;
+
+            espuma.position.x +=
+              Math.sin(tiempo * 1.2 + indice * 0.7) * 0.0012;
+
+            espuma.position.y =
+              nivelActual + 0.11 +
+              Math.sin(tiempo * 2.5 + indice) * 0.014;
+
+            if (espuma.position.z > 18.5) espuma.position.z = -18.5;
+            if (espuma.position.z < -18.5) espuma.position.z = 18.5;
+          });
+
+          ondasOrilla.forEach((onda, indice) => {
+            onda.position.z += direccion * 0.010 * flujoVisual;
+            onda.position.y = nivelActual + 0.08;
+            onda.material.opacity =
+              0.17 + 0.13 * Math.sin(tiempo * 2.2 + indice);
+            if (onda.position.z > 18) onda.position.z = -18;
+            if (onda.position.z < -18) onda.position.z = 18;
+          });
+
+          poste.position.y = nivelActual + 1.45;
+
+          renderer.render(escena, camara);
+        }
+
+        const observador = new ResizeObserver(redimensionar);
+        observador.observe(contenedor);
+
+        redimensionar();
+        actualizar(Number(controlX.value));
+        animar();
+
+        return { actualizar, redimensionar };
+      } catch (errorCreacion) {
+        console.error("Error al crear el canal 3D:", errorCreacion);
+        error.classList.add("visible");
+        return null;
+      }
     }
 
     /* ==================================== */
